@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prism Tide</title>
+<style>
+body{margin:0;background:#4087d0;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:manipulation}
+</style>
+<canvas aria-label="流れるグラデーション。タップまたはスペースキーで一時停止・再開"></canvas>
+<script>
+const c=document.querySelector('canvas'),ctx=c.getContext('2d',{alpha:false});
+const {sin,cos,exp}=Math;
+let w,h,frame,t=0,last=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){
+ w=c.width=Math.round(240*Math.min(1,innerWidth/innerHeight));
+ h=c.height=Math.round(240*Math.min(1,innerHeight/innerWidth));
+ frame=ctx.createImageData(w,h);draw();
+}
+function draw(){
+ const pixels=frame.data,a=t*.31,b=t*.22,d=t*.17;
+ let i=0;
+ for(let j=0;j<h;j++){
+ const v=j/h,drift=.17*sin(a)*cos(4*v)+.1*sin(b)*sin(6*v);
+ for(let k=0;k<w;k++){
+ const u=k/w,x=u+drift+.07*sin(6*u-4*v+b),y=v+.16*sin(d)*sin(5*u+a)+.06*cos(8*u+3*v-a);
+ const r=Math.hypot((x-.71)*2.85,(y-.19)*1.54);
+ const blue=exp(-((r/1.04)**6)),ring=exp(-(((r-.86)/.23)**2));
+ const pink=exp(-(((x-.22-.13*y)/.19)**2+((y-.63)/.65)**2));
+ const teal=1/(1+exp(17*(.52-x+.11*cos(4*y+b))));
+ const light=exp(-(((x-.12)/.21)**2+((y-.05)/.33)**2));
+ const s=sin(4*y+d)*.5+.5;
+ let R=204+42*light-10*pink,G=142+98*light-94*pink,B=209+12*light-16*pink;
+ R+=(34-R)*teal;G+=(201-72*s-G)*teal;B+=(188+15*s-B)*teal;
+ pixels[i++]=R+(60-R)*blue-29*ring;
+ pixels[i++]=G+(133-G)*blue-52*ring;
+ pixels[i++]=B+(207-B)*blue+9*ring;pixels[i++]=255;
+ }}
+ ctx.putImageData(frame,0,0);
+}
+function tick(now){
+ if(!playing)return;
+ if(now-last>=30){t+=Math.min(60,now-last)/1000;last=now;draw()}
+ raf=requestAnimationFrame(tick)
+}
+let raf;function toggle(){playing=!playing;cancelAnimationFrame(raf);if(playing)raf=requestAnimationFrame(tick)}
+c.onclick=toggle;
+onkeydown=e=>{if(e.code==='Space'&&!e.repeat)toggle()};
+onresize=resize;resize();raf=requestAnimationFrame(tick)
+</script>
+</html>
